@@ -173,6 +173,20 @@ export default function LoginScreen() {
     }
   };
 
+  const handleGuestLogin = async () => {
+    try {
+      await saveAuthUser({
+        email: 'local@veloflow.app',
+        name: 'Local User',
+        type: 'guest',
+      });
+      await migrateLocalDataToUser('local@veloflow.app');
+      router.replace('/(tabs)');
+    } catch (e: any) {
+      setFormError(e.message || 'Failed to enter guest mode.');
+    }
+  };
+
   const handleAuth = async () => {
     setFormError('');
     if (!email || !password) {
@@ -496,6 +510,15 @@ export default function LoginScreen() {
                     onPress={handleGoogleLogin}
                     loading={pending === 'google'}
                     disabled={loading}
+                  />
+
+                  <Button
+                    label="Continue as Guest (Offline Mode)"
+                    icon="person-outline"
+                    variant="ghost"
+                    onPress={handleGuestLogin}
+                    disabled={loading}
+                    style={{ marginTop: 8 }}
                   />
                 </Card>
 
