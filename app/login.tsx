@@ -144,6 +144,7 @@ export default function LoginScreen() {
   const [showConfig, setShowConfig] = useState(false);
   const [supabaseUrl, setSupabaseUrl] = useState('');
   const [supabaseKey, setSupabaseKey] = useState('');
+  const [syncEmail, setSyncEmail] = useState('');
   const [configLoaded, setConfigLoaded] = useState(false);
 
   useEffect(() => {
@@ -151,8 +152,10 @@ export default function LoginScreen() {
       try {
         const url = process.env.EXPO_PUBLIC_SUPABASE_URL || await AsyncStorage.getItem('@supabase_url');
         const key = process.env.EXPO_PUBLIC_SUPABASE_KEY || await AsyncStorage.getItem('@supabase_key');
+        const savedSyncEmail = await AsyncStorage.getItem('@gmail_user_email');
         if (url) setSupabaseUrl(url);
         if (key) setSupabaseKey(key);
+        if (savedSyncEmail) setSyncEmail(savedSyncEmail);
       } catch (e) {
         console.warn('Failed to load Supabase config:', e);
       } finally {
@@ -166,6 +169,9 @@ export default function LoginScreen() {
     try {
       await AsyncStorage.setItem('@supabase_url', supabaseUrl.trim());
       await AsyncStorage.setItem('@supabase_key', supabaseKey.trim());
+      if (syncEmail.trim()) {
+        await AsyncStorage.setItem('@gmail_user_email', syncEmail.trim());
+      }
       Alert.alert('Config Saved', 'Supabase credentials updated successfully!');
       setShowConfig(false);
     } catch {
@@ -175,15 +181,16 @@ export default function LoginScreen() {
 
   const handleGuestLogin = async () => {
     try {
+      const effectiveEmail = syncEmail.trim() || (await AsyncStorage.getItem('@gmail_user_email')) || 'anonymous';
       await saveAuthUser({
-        email: 'local@veloflow.app',
-        name: 'Local User',
+        email: effectiveEmail,
+        name: effectiveEmail === 'anonymous' ? 'Local User' : effectiveEmail.split('@')[0],
         type: 'guest',
       });
-      await migrateLocalDataToUser('local@veloflow.app');
+      await migrateLocalDataToUser(effectiveEmail);
       router.replace('/(tabs)');
     } catch (e: any) {
-      setFormError(e.message || 'Failed to enter guest mode.');
+      setFormError(e.message || 'Failed to enter app.');
     }
   };
 
@@ -419,6 +426,16 @@ export default function LoginScreen() {
                     autoComplete="off"
                     textContentType="none"
                   />
+                  <AuthField
+                    label="Sync email (optional)"
+                    icon="mail-outline"
+                    placeholder="anonymous (or your iOS email)"
+                    value={syncEmail}
+                    onChangeText={setSyncEmail}
+                    keyboardType="email-address"
+                    autoComplete="email"
+                    textContentType="emailAddress"
+                  />
                   <Button label="Save database config" onPress={handleSaveConfig} style={styles.primaryBtn} />
                   <Button
                     label="Back to sign in"
@@ -513,7 +530,7 @@ export default function LoginScreen() {
                   />
 
                   <Button
-                    label="Continue as Guest (Offline Mode)"
+                    label="Continue without login"
                     icon="person-outline"
                     variant="ghost"
                     onPress={handleGuestLogin}
