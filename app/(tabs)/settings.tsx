@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, NativeModules, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, NativeModules, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import SidePanelDrawer from '../../components/SidePanelDrawer';
 import EdgeSwipeOpener from '../../components/ui/EdgeSwipe';
 import {
@@ -24,6 +24,15 @@ import {
   type,
 } from '../../components/ui/kit';
 import { clearAuthUser, getAuthUser } from '../../utils/auth';
+import {
+  getSmsAutoSyncEnabled,
+  getSmsLastSyncTime,
+  hasSmsPermissions,
+  isAndroidSmsSupported,
+  requestSmsPermissions,
+  setSmsAutoSyncEnabled,
+  syncAndroidSms,
+} from '../../utils/androidSms';
 import { clearGmailTokens, getGmailConfig, saveGmailSearchQuery, saveGmailTokens, syncGmailTransactions } from '../../utils/gmail';
 import { getLoans } from '../../utils/storage';
 
@@ -74,9 +83,17 @@ export default function MoreScreen() {
   const [showKey, setShowKey] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [showShortcutsGuide, setShowShortcutsGuide] = useState(false);
+  const [showAndroidSms, setShowAndroidSms] = useState(false);
   const [showKeyEditor, setShowKeyEditor] = useState(false);
   const [showGmail, setShowGmail] = useState(false);
   const [authUser, setAuthUser] = useState<{ email?: string; name?: string } | null>(null);
+
+  // Android SMS states
+  const [smsSupported] = useState(() => isAndroidSmsSupported());
+  const [smsPermGranted, setSmsPermGranted] = useState(false);
+  const [smsAutoEnabled, setSmsAutoEnabled] = useState(false);
+  const [smsLastSync, setSmsLastSync] = useState<number | null>(null);
+  const [isSmsSyncing, setIsSmsSyncing] = useState(false);
 
   // Gmail states
   const [gmailConfig, setGmailConfig] = useState({ email: '', query: '', isConnected: false });
@@ -98,6 +115,17 @@ export default function MoreScreen() {
 
     const user = await getAuthUser();
     setAuthUser(user);
+
+    if (Platform.OS === 'android') {
+      const [perm, enabled, last] = await Promise.all([
+        hasSmsPermissions(),
+        getSmsAutoSyncEnabled(),
+        getSmsLastSyncTime(),
+      ]);
+      setSmsPermGranted(perm);
+      setSmsAutoEnabled(enabled);
+      setSmsLastSync(last);
+    }
   }, []);
 
   useFocusEffect(
@@ -245,6 +273,59 @@ export default function MoreScreen() {
   const handleSaveGmailQuery = async (val: string) => {
     setGmailQuery(val);
     await saveGmailSearchQuery(val);
+  };
+
+  const handleEnableAndroidSms = async () => {
+    if (!smsSupported) {
+      Alert.alert(
+        'Rebuild Required',
+        'In-app Android SMS reading requires a new Android EAS build. Install the latest APK build and try again.'
+      );
+      return;
+    }
+    const granted = await requestSmsPermissions();
+    if (!granted) {
+      Alert.alert(
+        'Permission Needed',
+        'Please allow SMS access so Velo Flow can read bank transaction alerts automatically.'
+      );
+      return;
+    }
+    setSmsPermGranted(true);
+    setSmsAutoEnabled(true);
+    setIsSmsSyncing(true);
+    const res = await syncAndroidSms();
+    setIsSmsSyncing(false);
+    setSmsLastSync(await getSmsLastSyncTime());
+    if (res.error) {
+      Alert.alert('SMS Sync Notice', res.error);
+    } else {
+      Alert.alert(
+        'SMS Auto-Track Enabled',
+        `Scanned ${res.scannedCount} message(s) and imported ${res.syncedCount} new transaction(s).`
+      );
+    }
+  };
+
+  const handleSyncAndroidSmsNow = async () => {
+    setIsSmsSyncing(true);
+    const res = await syncAndroidSms();
+    setIsSmsSyncing(false);
+    setSmsLastSync(await getSmsLastSyncTime());
+    if (res.error) {
+      Alert.alert('SMS Sync Failed', res.error);
+    } else {
+      Alert.alert(
+        'SMS Sync Complete',
+        `Scanned ${res.scannedCount} message(s) and imported ${res.syncedCount} new transaction(s).`
+      );
+    }
+  };
+
+  const handleToggleAndroidSms = async () => {
+    const next = !smsAutoEnabled;
+    await setSmsAutoSyncEnabled(next);
+    setSmsAutoEnabled(next);
   };
 
   const handleResetData = () => {
@@ -485,6 +566,73 @@ export default function MoreScreen() {
                 </>
               )}
             </View>
+          ) : null}
+          {Platform.OS === 'android' ? (
+            <>
+              <ExpandRow
+                title="Android SMS Auto-Track"
+                subtitle={
+                  !smsSupported
+                    ? 'Needs updated Android build'
+                    : smsPermGranted && smsAutoEnabled
+                      ? smsLastSync
+                        ? `Last synced ${new Date(smsLastSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                        : 'Automatically tracks bank SMS alerts'
+                      : 'Read bank debit & credit SMS in-app'
+                }
+                icon="chatbox-ellipses-outline"
+                color={colors.primary}
+                soft={colors.primarySoft}
+                status={!smsSupported ? 'Build' : smsPermGranted && smsAutoEnabled ? 'On' : 'Off'}
+                statusColor={smsPermGranted && smsAutoEnabled ? colors.primary : colors.textMuted}
+                expanded={showAndroidSms}
+                onToggle={() => setShowAndroidSms((v) => !v)}
+              />
+              {showAndroidSms ? (
+                <View style={styles.panel}>
+                  {!smsSupported ? (
+                    <Text style={styles.panelText}>
+                      This installed build does not include the native Android SMS module yet. Run a new Android EAS build and install the APK to enable automatic in-app SMS tracking.
+                    </Text>
+                  ) : !smsPermGranted ? (
+                    <>
+                      <Text style={styles.panelText}>
+                        Allow Velo Flow to read bank transaction SMS alerts directly on this phone—no third-party automation app needed.
+                      </Text>
+                      <Button
+                        label="Enable SMS Auto-Track"
+                        icon="shield-checkmark-outline"
+                        onPress={handleEnableAndroidSms}
+                        loading={isSmsSyncing}
+                        style={styles.panelButton}
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <Text style={styles.panelText}>
+                        Bank SMS alerts are parsed automatically when transactions arrive or when you open the app.
+                      </Text>
+                      <View style={styles.buttonRow}>
+                        <Button
+                          label="Sync SMS now"
+                          icon="sync-outline"
+                          onPress={handleSyncAndroidSmsNow}
+                          loading={isSmsSyncing}
+                          style={styles.flexButton}
+                        />
+                        <Button
+                          label={smsAutoEnabled ? 'Pause' : 'Resume'}
+                          icon={smsAutoEnabled ? 'pause-outline' : 'play-outline'}
+                          variant="secondary"
+                          onPress={handleToggleAndroidSms}
+                          style={styles.flexButton}
+                        />
+                      </View>
+                    </>
+                  )}
+                </View>
+              ) : null}
+            </>
           ) : null}
           <ExpandRow
             title="SMS via iOS Shortcuts"

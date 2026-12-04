@@ -1,8 +1,16 @@
 import { useEffect, useState } from 'react';
+import { AppState, Platform } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
 import { registerForPushNotificationsAsync } from '../utils/notifications';
+import {
+  getSmsAutoSyncEnabled,
+  hasSmsPermissions,
+  isAndroidSmsSupported,
+  subscribeToIncomingSms,
+  syncAndroidSms,
+} from '../utils/androidSms';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -16,6 +24,33 @@ export default function RootLayout() {
   useEffect(() => {
     registerForPushNotificationsAsync();
   }, []);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android' || !isAuthenticated || !isAndroidSmsSupported()) {
+      return;
+    }
+
+    const runAutoSync = async () => {
+      const enabled = await getSmsAutoSyncEnabled();
+      if (!enabled) return;
+      const permOk = await hasSmsPermissions();
+      if (!permOk) return;
+      await syncAndroidSms();
+    };
+
+    runAutoSync();
+    const unsubscribeSms = subscribeToIncomingSms();
+    const appStateSub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        runAutoSync();
+      }
+    });
+
+    return () => {
+      unsubscribeSms();
+      appStateSub.remove();
+    };
+  }, [isAuthenticated]);
 
   useEffect(() => {
     const checkAuth = async () => {
