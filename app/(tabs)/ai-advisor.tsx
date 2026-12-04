@@ -37,21 +37,15 @@ import { getTransactions } from "../../utils/transactions";
 
 const USAGE_KEY = "@ai_usage_limit";
 
-const MODELS = [
-  {
-    id: "gemini-3.1-flash-lite-preview",
-    name: "3.1 Flash Lite",
-    desc: "Preview • 500 RPD • 15 RPM",
-    rpm: 15,
-    rpd: 500,
-  },
-  {
-    id: "gemini-3-flash-preview",
-    name: "3.0 Flash",
-    desc: "Active • 20 RPD • 5 RPM",
-    rpm: 5,
-    rpd: 20,
-  },
+type ModelOption = {
+  id: string;
+  name: string;
+  desc: string;
+  rpm: number;
+  rpd: number;
+};
+
+const DEFAULT_MODELS: ModelOption[] = [
   {
     id: "gemini-2.5-flash",
     name: "2.5 Flash",
@@ -67,13 +61,79 @@ const MODELS = [
     rpd: 1500,
   },
   {
-    id: "gemini-2.5-pro",
-    name: "2.5 Pro",
-    desc: "Deep Reasoning • 50 RPD",
-    rpm: 2,
-    rpd: 50,
+    id: "gemini-3-flash-preview",
+    name: "3.0 Flash",
+    desc: "Preview • 20 RPD • 5 RPM",
+    rpm: 5,
+    rpd: 20,
+  },
+  {
+    id: "gemini-3.1-flash-lite-preview",
+    name: "3.1 Flash Lite",
+    desc: "Preview • 500 RPD • 15 RPM",
+    rpm: 15,
+    rpd: 500,
   },
 ];
+
+const EXCLUDED_MODEL_PATTERNS =
+  /embedding|imagen|veo|tts|audio|robotics|computer-use|image|live|aqa|bisect/i;
+
+const fetchAvailableModels = async (
+  apiKey: string,
+): Promise<ModelOption[] | null> => {
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
+    );
+    if (!res.ok) return null;
+    const data = await res.json();
+    const rawModels: any[] = data?.models || [];
+    const defaultsById = new Map(DEFAULT_MODELS.map((m) => [m.id, m]));
+
+    const parsed: ModelOption[] = [];
+    for (const m of rawModels) {
+      const methods: string[] = m?.supportedGenerationMethods || [];
+      if (!methods.includes("generateContent")) continue;
+      const id = String(m?.name || "").replace(/^models\//, "");
+      if (!id.startsWith("gemini-") || EXCLUDED_MODEL_PATTERNS.test(id)) {
+        continue;
+      }
+      const preset = defaultsById.get(id);
+      if (preset) {
+        parsed.push(preset);
+      } else {
+        const cleanName = String(m?.displayName || id)
+          .replace(/^Gemini\s+/i, "")
+          .trim();
+        parsed.push({
+          id,
+          name: cleanName,
+          desc: id.includes("preview") ? "Preview • Available" : "Available",
+          rpm: 15,
+          rpd: 500,
+        });
+      }
+    }
+
+    if (parsed.length === 0) return null;
+
+    // Keep curated defaults in order first, then any newly discovered models.
+    const defaultOrder = new Map(DEFAULT_MODELS.map((m, i) => [m.id, i]));
+    parsed.sort((a, b) => {
+      const ia = defaultOrder.get(a.id);
+      const ib = defaultOrder.get(b.id);
+      if (ia !== undefined && ib !== undefined) return ia - ib;
+      if (ia !== undefined) return -1;
+      if (ib !== undefined) return 1;
+      return b.id.localeCompare(a.id);
+    });
+
+    return parsed;
+  } catch {
+    return null;
+  }
+};
 
 const LOAN_SUGGESTIONS = [
   "Which loan costs me the most interest?",
@@ -115,7 +175,15 @@ const fetchWithRetry = async (
 ): Promise<{ res: Response; data: any }> => {
   try {
     const res = await fetch(url, options);
-    const data = await res.json();
+    const rawText = await res.text();
+    let data: any = {};
+    if (rawText) {
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        data = { error: { message: rawText.slice(0, 240) } };
+      }
+    }
     if (
       (res.status === 429 ||
         res.status === 503 ||
@@ -133,6 +201,35 @@ const fetchWithRetry = async (
     }
     throw err;
   }
+};
+
+const formatApiError = (
+  status: number,
+  rawMsg: string,
+  modelId: string,
+): string => {
+  const details = rawMsg?.trim() || `HTTP ${status}`;
+  if (
+    status === 400 ||
+    status === 403 ||
+    /api[_ ]key|permission_denied|unauthorized|invalid.*key/i.test(details)
+  ) {
+    return `**Invalid or unauthorized Gemini API key.** Please check your key in **Settings**.\n\nError: ${details}`;
+  }
+  if (
+    status === 404 ||
+    /not found|not supported for generatecontent|unknown model/i.test(details)
+  ) {
+    return `**Model \`${modelId}\` is unavailable.** Please select a different model above.\n\nError: ${details}`;
+  }
+  if (status === 429 || /quota|resource_exhausted|rate limit/i.test(details)) {
+    return `**Rate limit or quota exceeded** for \`${modelId}\`. Wait a moment or switch to another model.\n\nError: ${details}`;
+  }
+  if (status === 503 || /high demand|capacity|overloaded/i.test(details)) {
+    const match = details.match(/retry in (\d+s)/i);
+    return `**AI service is temporarily busy.** Please try again in ${match ? match[1] : "a few seconds"}.\n\nError: ${details}`;
+  }
+  return `**Request failed (${status || "Error"}):** ${details}`;
 };
 
 const buildLoansPrompt = (loans: any[]) => {
@@ -340,7 +437,8 @@ export default function AIAdvisor() {
   const [loading, setLoading] = useState(false);
   const [loans, setLoans] = useState<any[]>([]);
   const [transactions, setTransactions] = useState<any[]>([]);
-  const [selectedModel, setSelectedModel] = useState(MODELS[0].id);
+  const [models, setModels] = useState<ModelOption[]>(DEFAULT_MODELS);
+  const [selectedModel, setSelectedModel] = useState(DEFAULT_MODELS[0].id);
   const [lastUserQuery, setLastUserQuery] = useState("");
   const [usage, setUsage] = useState({ count: 0, date: "" });
   const [activeKey, setActiveKey] = useState("");
@@ -363,6 +461,13 @@ export default function AIAdvisor() {
         if (effectiveKey) {
           setActiveKey(effectiveKey);
           setMessages((prev) => prev.filter((m) => !isApiKeyNotice(m)));
+          const liveModels = await fetchAvailableModels(effectiveKey);
+          if (liveModels && liveModels.length > 0) {
+            setModels(liveModels);
+            setSelectedModel((prev) =>
+              liveModels.some((m) => m.id === prev) ? prev : liveModels[0].id,
+            );
+          }
         } else {
           setActiveKey("");
           setMessages((prev) => {
@@ -418,7 +523,7 @@ export default function AIAdvisor() {
     setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
   }, [messages, loading]);
 
-  const currentModel = MODELS.find((m) => m.id === selectedModel) || MODELS[0];
+  const currentModel = models.find((m) => m.id === selectedModel) || models[0];
 
   const showLimits = () => {
     const remaining = currentModel.rpd - usage.count;
@@ -451,10 +556,12 @@ export default function AIAdvisor() {
     if (!userText || loading) return;
 
     if (usage.count >= currentModel.rpd) {
-      Alert.alert(
-        "Quota Exceeded",
-        "You have reached your daily limit for this AI model. Please try again tomorrow.",
-      );
+      const quotaMsg = `**Daily limit reached** (${currentModel.rpd} requests/day for ${currentModel.name}). Switch to another model above or try again tomorrow.`;
+      Alert.alert("Quota Exceeded", quotaMsg.replace(/\*\*/g, ""));
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", text: quotaMsg, isError: true },
+      ]);
       return;
     }
 
@@ -481,6 +588,9 @@ export default function AIAdvisor() {
         Alert.alert(
           "Settings Required",
           "Please add your Gemini API Key in the Settings page first.",
+        );
+        setMessages((prev) =>
+          prev.some(isApiKeyNotice) ? prev : [...prev, API_KEY_NOTICE],
         );
         setLoading(false);
         return;
@@ -520,27 +630,39 @@ export default function AIAdvisor() {
       });
 
       if (!res.ok) {
-        let rawMsg = data?.error?.message || `Error ${res.status}`;
-        const highDemandRegex = /high demand|capacity|overloaded/i;
-        const retryRegex = /retry in (\d+s)/i;
-
-        if (highDemandRegex.test(rawMsg)) {
-          const match = rawMsg.match(retryRegex);
-          rawMsg = `AI is currently very busy. Please try again in ${match ? match[1] : "a few seconds"}.`;
-        }
-        throw new Error(rawMsg);
+        const rawMsg =
+          data?.error?.message ||
+          `HTTP ${res.status}${res.statusText ? ` ${res.statusText}` : ""}`;
+        throw new Error(formatApiError(res.status, rawMsg, selectedModel));
       }
 
       await incrementUsage();
       const parts = data?.candidates?.[0]?.content?.parts || [];
-      const aiResponse =
-        parts.find((p: any) => p.text)?.text ||
-        "I couldn't generate a response.";
-      setMessages((prev) => [...prev, { role: "assistant", text: aiResponse }]);
+      const textPart = parts.find((p: any) => p.text)?.text;
+      if (!textPart) {
+        const blockReason =
+          data?.promptFeedback?.blockReason ||
+          data?.candidates?.[0]?.finishReason;
+        const reasonMsg = blockReason
+          ? `**No response generated (${blockReason}).** Try rephrasing your question or switching models.`
+          : "I couldn't generate a response. Please try again.";
+        setMessages((prev) => [
+          ...prev,
+          { role: "assistant", text: reasonMsg, isError: true },
+        ]);
+      } else {
+        setMessages((prev) => [
+          ...prev,
+          { role: "assistant", text: textPart },
+        ]);
+      }
     } catch (err: any) {
+      const errText =
+        err?.message?.trim() ||
+        "Network or server error. Please check your internet connection and try again.";
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", text: err.message, isError: true },
+        { role: "assistant", text: errText, isError: true },
       ]);
     } finally {
       setLoading(false);
@@ -600,7 +722,7 @@ export default function AIAdvisor() {
             style={styles.modelScroll}
             contentContainerStyle={styles.modelRow}
           >
-            {MODELS.map((m) => (
+            {models.map((m) => (
               <Chip
                 key={m.id}
                 label={m.name}
