@@ -806,7 +806,12 @@ export function useDashboardData(): DashboardData {
       });
       setHasData(true);
       setNotConfigured(!config?.url || !config?.key);
-      setFirstName(String(user?.name || "").trim().split(/\s+/)[0] || "");
+      const rawFirst = String(user?.name || "").trim().split(/\s+/)[0] || "";
+      setFirstName(
+        (user as any)?.type === "guest" && rawFirst.toLowerCase() === "local"
+          ? ""
+          : rawFirst,
+      );
       setLastUpdated(new Date());
       setError(null);
       loadedDay.current = new Date().toDateString();

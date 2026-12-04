@@ -170,11 +170,14 @@ const isApiKeyNotice = (m: ChatMessage) =>
 const fetchWithRetry = async (
   url: string,
   options: any,
-  retries = 3,
+  retries = 2,
   backoff = 1000,
 ): Promise<{ res: Response; data: any }> => {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 25000);
   try {
-    const res = await fetch(url, options);
+    const res = await fetch(url, { ...options, signal: controller.signal });
+    clearTimeout(timeoutId);
     const rawText = await res.text();
     let data: any = {};
     if (rawText) {
@@ -194,7 +197,13 @@ const fetchWithRetry = async (
       return fetchWithRetry(url, options, retries - 1, backoff * 2);
     }
     return { res, data };
-  } catch (err) {
+  } catch (err: any) {
+    clearTimeout(timeoutId);
+    if (err?.name === "AbortError") {
+      throw new Error(
+        "**Request timed out.** Gemini took too long to respond. Please try again or switch to a faster model (e.g. **2.5 Flash Lite**).",
+      );
+    }
     if (retries > 0) {
       await new Promise((r) => setTimeout(r, backoff));
       return fetchWithRetry(url, options, retries - 1, backoff * 2);
@@ -679,7 +688,7 @@ export default function AIAdvisor() {
     <View style={styles.container}>
       <StatusBar style="dark" />
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={styles.flex}
         keyboardVerticalOffset={0}
       >

@@ -184,7 +184,7 @@ export default function LoginScreen() {
       const effectiveEmail = syncEmail.trim() || (await AsyncStorage.getItem('@gmail_user_email')) || 'anonymous';
       await saveAuthUser({
         email: effectiveEmail,
-        name: effectiveEmail === 'anonymous' ? 'Local User' : effectiveEmail.split('@')[0],
+        name: effectiveEmail === 'anonymous' ? '' : effectiveEmail.split('@')[0],
         type: 'guest',
       });
       await migrateLocalDataToUser(effectiveEmail);
