@@ -151,6 +151,37 @@ const SPEND_SUGGESTIONS = [
 
 type ChatMessage = { role: string; text: string; isError?: boolean };
 
+class SafeMarkdown extends React.Component<
+  { style: any; children: string },
+  { hasError: boolean }
+> {
+  constructor(props: { style: any; children: string }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidUpdate(prevProps: { children: string }) {
+    if (prevProps.children !== this.props.children && this.state.hasError) {
+      this.setState({ hasError: false });
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <Text selectable style={styles.fallbackText}>
+          {this.props.children}
+        </Text>
+      );
+    }
+    return <Markdown style={this.props.style}>{this.props.children}</Markdown>;
+  }
+}
+
 const WELCOME_MESSAGE: ChatMessage = {
   role: "assistant",
   text: "Hi! I'm your **AI Financial Advisor**. I can help you analyze your **Loans** or your **Spends**.\n\nPick a topic above, then ask a question or tap a suggestion below.",
@@ -244,7 +275,7 @@ const formatApiError = (
 const buildLoansPrompt = (loans: any[]) => {
   const today = new Date();
 
-  if (!loans || loans.length === 0) {
+  if (!Array.isArray(loans) || loans.length === 0) {
     return `You are a professional Indian Financial Advisor specializing in Loan Optimization. Help users understand their loans, minimize interest payments, plan prepayments, and reach debt freedom.
 Today: ${today.toDateString()}
 
@@ -298,7 +329,7 @@ INSTRUCTIONS:
 
 const buildSpendsPrompt = (transactions: any[]) => {
   const today = new Date();
-  if (!transactions || transactions.length === 0) {
+  if (!Array.isArray(transactions) || transactions.length === 0) {
     return `You are a professional Expense Analyst & Budget Advisor. Analyze the user's spending data.
 Today: ${today.toDateString()}
 
@@ -462,33 +493,43 @@ export default function AIAdvisor() {
 
   useFocusEffect(
     useCallback(() => {
+      let active = true;
       const init = async () => {
-        const userKey = await AsyncStorage.getItem("@user_gemini_api_key");
-        const envKey = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
-        const effectiveKey = (userKey || envKey || "").trim();
+        try {
+          const userKey = await AsyncStorage.getItem("@user_gemini_api_key");
+          const envKey = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
+          const effectiveKey = (userKey || envKey || "").trim();
 
-        if (effectiveKey) {
-          setActiveKey(effectiveKey);
-          setMessages((prev) => prev.filter((m) => !isApiKeyNotice(m)));
-          const liveModels = await fetchAvailableModels(effectiveKey);
-          if (liveModels && liveModels.length > 0) {
-            setModels(liveModels);
-            setSelectedModel((prev) =>
-              liveModels.some((m) => m.id === prev) ? prev : liveModels[0].id,
-            );
+          if (!active) return;
+
+          if (effectiveKey) {
+            setActiveKey(effectiveKey);
+            setMessages((prev) => prev.filter((m) => !isApiKeyNotice(m)));
+            const liveModels = await fetchAvailableModels(effectiveKey);
+            if (active && liveModels && liveModels.length > 0) {
+              setModels(liveModels);
+              setSelectedModel((prev) =>
+                liveModels.some((m) => m.id === prev) ? prev : liveModels[0].id,
+              );
+            }
+          } else {
+            setActiveKey("");
+            setMessages((prev) => {
+              if (prev.some(isApiKeyNotice)) return prev;
+              return [...prev, API_KEY_NOTICE];
+            });
           }
-        } else {
-          setActiveKey("");
-          setMessages((prev) => {
-            if (prev.some(isApiKeyNotice)) return prev;
-            return [...prev, API_KEY_NOTICE];
-          });
+        } catch {
+          // Ignore init storage errors; sendMessage handles missing keys cleanly.
         }
       };
       init();
       loadLoans();
       loadTransactions();
       loadUsage();
+      return () => {
+        active = false;
+      };
     }, []),
   );
 
@@ -523,9 +564,11 @@ export default function AIAdvisor() {
   };
 
   const incrementUsage = async () => {
-    const fresh = { count: usage.count + 1, date: new Date().toDateString() };
-    setUsage(fresh);
-    await AsyncStorage.setItem(USAGE_KEY, JSON.stringify(fresh));
+    try {
+      const fresh = { count: usage.count + 1, date: new Date().toDateString() };
+      setUsage(fresh);
+      await AsyncStorage.setItem(USAGE_KEY, JSON.stringify(fresh));
+    } catch {}
   };
 
   useEffect(() => {
@@ -578,7 +621,7 @@ export default function AIAdvisor() {
     setInput("");
 
     let currentMessages = [...messages];
-    if (isRetry && currentMessages[currentMessages.length - 1].isError) {
+    if (isRetry && currentMessages[currentMessages.length - 1]?.isError) {
       currentMessages.pop();
     }
 
@@ -607,7 +650,7 @@ export default function AIAdvisor() {
 
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent?key=${keyToUse}`;
       const history = newMessages
-        .filter((m, i) => !(i === 0 && m.role === "assistant"))
+        .filter((m, i) => !(i === 0 && m.role === "assistant") && !m.isError)
         .slice(-8);
 
       const latestLoans = await getLoans().catch(() => loans);
@@ -824,14 +867,16 @@ export default function AIAdvisor() {
                             : "Advisor"}
                       </Text>
                     </View>
-                    <Markdown style={markdownStyles}>{msg.text || ""}</Markdown>
+                    <SafeMarkdown style={markdownStyles}>
+                      {String(msg.text || "")}
+                    </SafeMarkdown>
                   </View>
                 )}
 
                 <View
                   style={[styles.messageActions, isUser && styles.messageActionsUser]}
                 >
-                  {isNotice ? (
+                  {isNotice || (msg.isError && /api key/i.test(msg.text || "")) ? (
                     <Button
                       label="Open settings"
                       icon="settings-outline"
@@ -839,7 +884,8 @@ export default function AIAdvisor() {
                       onPress={() => router.push("/settings" as any)}
                       style={styles.inlineButton}
                     />
-                  ) : msg.isError && lastUserQuery ? (
+                  ) : null}
+                  {!isNotice && msg.isError && lastUserQuery ? (
                     <Button
                       label="Retry question"
                       icon="refresh"
@@ -1074,6 +1120,11 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     lineHeight: 22,
     color: colors.textOnAccent,
+  },
+  fallbackText: {
+    ...type.body,
+    lineHeight: 22,
+    color: colors.text,
   },
   aiBubble: {
     maxWidth: "94%",
