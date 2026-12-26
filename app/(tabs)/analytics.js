@@ -710,7 +710,7 @@ const styles = StyleSheet.create({
   dateDay: {
     fontSize: 17,
     lineHeight: 20,
-    fontWeight: "800",
+    fontWeight: "600",
     fontVariant: ["tabular-nums"],
   },
   dateWeekday: {

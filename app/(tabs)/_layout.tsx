@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import { Platform, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { colors } from "../../constants/dashboardTheme";
 
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
@@ -11,8 +12,8 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: "#38bdf8", // Neon Sky active
-        tabBarInactiveTintColor: "#64748b", // Slate gray inactive
+        tabBarActiveTintColor: colors.heroText,
+        tabBarInactiveTintColor: colors.textMuted,
         tabBarLabelStyle: styles.tabBarLabel,
         tabBarIconStyle: styles.tabBarIcon,
         tabBarStyle: [
@@ -89,19 +90,13 @@ export default function TabLayout() {
           ),
         }}
       />
-      <Tabs.Screen
-        name="ai-advisor"
-        options={{
-          href: null,
-        }}
-      />
     </Tabs>
   );
 }
 
 const styles = StyleSheet.create({
   tabBar: {
-    backgroundColor: "#090d16", // Dark glassmorphic background matching 2026 theme
+    backgroundColor: "#12181b",
     borderTopWidth: 1,
     borderTopColor: "rgba(255, 255, 255, 0.08)",
     paddingTop: 8,

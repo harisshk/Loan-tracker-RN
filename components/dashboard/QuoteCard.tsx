@@ -19,11 +19,11 @@ export default function QuoteCard() {
   return (
     <Card>
       <View style={styles.header}>
-        <View style={[styles.chip, { backgroundColor: theme.bg, borderColor: theme.border }]}>
+        <View style={[styles.chip, { backgroundColor: colors.primarySoft, borderColor: colors.border }]}>
           <Text style={styles.emoji} accessibilityElementsHidden importantForAccessibility="no">
             {theme.emoji}
           </Text>
-          <Text style={[styles.chipText, { color: theme.text }]}>{quote.category}</Text>
+          <Text style={[styles.chipText, { color: colors.primary }]}>{quote.category}</Text>
         </View>
         <Text style={styles.overline}>Daily wisdom</Text>
         <View style={{ flex: 1 }} />

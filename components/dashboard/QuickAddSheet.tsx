@@ -1,5 +1,4 @@
 import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import React from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
@@ -19,7 +18,6 @@ const OPTIONS = [
     title: "Add a loan",
     subtitle: "EMI loan or bullet / gold loan",
     icon: "wallet-outline",
-    gradient: ["#10b981", "#059669"],
     route: "/add-loan",
   },
   {
@@ -27,7 +25,6 @@ const OPTIONS = [
     title: "Add an insurance policy",
     subtitle: "Life, health, term, vehicle or property",
     icon: "shield-checkmark-outline",
-    gradient: ["#0ea5e9", "#0284c7"],
     route: "/add-insurance",
   },
   {
@@ -35,7 +32,6 @@ const OPTIONS = [
     title: "Add expense or income",
     subtitle: "Daily spending, repayment or credit",
     icon: "receipt-outline",
-    gradient: ["#8b5cf6", "#6d28d9"],
     route: "/add-transaction",
   },
 ] as const;
@@ -87,9 +83,9 @@ export default function QuickAddSheet({ visible, onClose }: QuickAddSheetProps) 
                 accessibilityHint={o.subtitle}
                 haptic={false}
               >
-                <LinearGradient colors={o.gradient} style={styles.optionIcon}>
-                  <Ionicons name={o.icon} size={22} color={colors.textOnAccent} />
-                </LinearGradient>
+                <View style={styles.optionIcon}>
+                  <Ionicons name={o.icon} size={22} color={colors.primary} />
+                </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.optionTitle}>{o.title}</Text>
                   <Text style={styles.optionSub}>{o.subtitle}</Text>
@@ -167,6 +163,7 @@ const styles = StyleSheet.create({
     width: HIT,
     height: HIT,
     borderRadius: radius.md,
+    backgroundColor: colors.primarySoft,
     alignItems: "center",
     justifyContent: "center",
   },

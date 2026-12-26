@@ -41,6 +41,7 @@ import { getLoans } from '../../utils/storage';
 import { CATEGORY_ICONS, getCategoryIcon } from '../../constants/categories';
 import SidePanelDrawer from '../../components/SidePanelDrawer';
 import EdgeSwipeOpener from '../../components/ui/EdgeSwipe';
+import Backdrop from '../../components/ui/Backdrop';
 import {
   Button,
   Card,
@@ -284,6 +285,7 @@ function TrendBars({ labels, values }: { labels: string[]; values: number[] }) {
 function SpendSkeleton({ topInset }: { topInset: number }) {
   return (
     <View style={styles.screen}>
+      <Backdrop />
       <ScrollView contentContainerStyle={[styles.content, { paddingTop: topInset + space.sm }]}>
         <View style={styles.skelHeaderBar}>
           <View />
@@ -1259,6 +1261,7 @@ export default function SpendTracker() {
 
   return (
     <View style={styles.screen}>
+      <Backdrop />
       <SidePanelDrawer isOpen={isDrawerOpen} onClose={() => setIsDrawerOpen(false)} />
       <EdgeSwipeOpener onOpen={() => setIsDrawerOpen(true)} />
       <FlatList
@@ -1494,7 +1497,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceSunken,
     overflow: 'hidden',
   },
-  barFill: { width: '100%', borderRadius: 6, backgroundColor: 'rgba(79, 70, 229, 0.45)' },
+  barFill: { width: '100%', borderRadius: 6, backgroundColor: 'rgba(188, 203, 230, 0.40)' },
   barLabel: { fontSize: 11, lineHeight: 14, fontWeight: '600', color: colors.textMuted, marginTop: space.xs },
   emptyInline: {
     ...type.label,
@@ -1544,7 +1547,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: colors.page,
   },
-  filterBadgeText: { fontSize: 10, lineHeight: 12, fontWeight: '800', color: colors.textOnAccent },
+  filterBadgeText: { fontSize: 10, lineHeight: 12, fontWeight: '600', color: colors.textOnAccent },
   filterLabel: { ...type.label, color: colors.textSecondary, marginBottom: space.sm },
   listMetaRow: {
     flexDirection: 'row',

@@ -1,8 +1,9 @@
 import { NativeTabs } from "expo-router/unstable-native-tabs";
+import { colors } from "../../constants/dashboardTheme";
 
 export default function TabLayout() {
   return (
-    <NativeTabs>
+    <NativeTabs tintColor={colors.heroText} blurEffect="systemChromeMaterialDark">
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Icon sf="house.fill" />
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { AppState, Platform } from 'react-native';
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { Appearance, AppState, Platform } from 'react-native';
+import { DarkTheme, Stack, ThemeProvider, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
 import { registerForPushNotificationsAsync } from '../utils/notifications';
@@ -14,6 +14,15 @@ import {
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { colors } from '../constants/dashboardTheme';
+
+// The app is dark only: keeps system pickers, alerts and the keyboard in step.
+if (Platform.OS !== 'web') Appearance.setColorScheme('dark');
+
+const navigationTheme = {
+  ...DarkTheme,
+  colors: { ...DarkTheme.colors, background: colors.page, card: colors.page, text: colors.text, primary: colors.primary },
+};
 
 export default function RootLayout() {
   const router = useRouter();
@@ -81,10 +90,11 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaProvider>
+    <ThemeProvider value={navigationTheme}>
       <Stack
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: '#f8fafc' },
+          contentStyle: { backgroundColor: colors.page },
         }}
       >
         <Stack.Screen name="login" />
@@ -105,12 +115,10 @@ export default function RootLayout() {
         <Stack.Screen name="compare-loans" />
         <Stack.Screen name="add-transaction" />
         <Stack.Screen name="roadmap" />
+        <Stack.Screen name="ai-advisor" />
       </Stack>
-      {(() => {
-        const segs = segments as string[];
-        const isDarkScreen = segs[0] === 'login' || (segs[0] === '(tabs)' && segs[1] === 'ai-advisor');
-        return <StatusBar style={isDarkScreen ? 'light' : 'dark'} />;
-      })()}
+      <StatusBar style="light" />
+    </ThemeProvider>
     </SafeAreaProvider>
     </GestureHandlerRootView>
   );

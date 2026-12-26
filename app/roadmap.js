@@ -543,7 +543,7 @@ const styles = StyleSheet.create({
   },
   monthTileText: {
     ...type.label,
-    fontWeight: '800',
+    fontWeight: '600',
     color: colors.text,
   },
   monthTileIndex: {

@@ -555,7 +555,7 @@ const styles = StyleSheet.create({
   },
   detailLabel: { ...type.label, fontWeight: '500', color: colors.textSecondary, flex: 1 },
   detailValue: { ...type.label, color: colors.text, fontVariant: ['tabular-nums'] },
-  detailValueBold: { fontWeight: '800' },
+  detailValueBold: { fontWeight: '600' },
   note: {
     flexDirection: 'row',
     alignItems: 'flex-start',

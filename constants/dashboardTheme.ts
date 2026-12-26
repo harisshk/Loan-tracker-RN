@@ -1,56 +1,66 @@
-// Design tokens for the dashboard. Text colors are chosen to meet WCAG AA
-// (4.5:1) on their intended surface; "accent" fills are for icons/bars only.
+// Design tokens for the "smoked glass" theme: dark graphite, translucent panels
+// and pale, muted accents. Accents are light, so text and icons placed on an
+// accent fill use the dark `textOnAccent`.
 
 export const colors = {
   // Surfaces
-  page: "#f3f5f9",
-  pageGradient: ["#f8fafc", "#f1f5f9", "#eaeef4"] as const,
-  surface: "#ffffff",
-  surfaceMuted: "#f8fafc",
-  surfaceSunken: "#eef2f7",
-  border: "rgba(15, 23, 42, 0.07)",
-  borderStrong: "rgba(15, 23, 42, 0.12)",
-  overlay: "rgba(2, 6, 23, 0.45)",
+  page: "#141a1d",
+  pageGradient: ["#38444a", "#1c2327", "#101417"] as const,
+  /** Opaque: sheets, inputs, sticky bars and rows that cover other content. */
+  surface: "#232b30",
+  /** Translucent card fill; sits on the page gradient. */
+  glass: "rgba(255, 255, 255, 0.075)",
+  glassBorder: "rgba(255, 255, 255, 0.15)",
+  surfaceMuted: "rgba(255, 255, 255, 0.05)",
+  surfaceSunken: "rgba(255, 255, 255, 0.10)",
+  surfaceRaised: "rgba(255, 255, 255, 0.18)",
+  border: "rgba(255, 255, 255, 0.10)",
+  borderStrong: "rgba(255, 255, 255, 0.15)",
+  overlay: "rgba(5, 8, 10, 0.66)",
 
-  // Text on light surfaces
-  text: "#0f172a",
-  textSecondary: "#475569",
-  textMuted: "#64748b",
-  textOnAccent: "#ffffff",
+  // Text
+  text: "#f4f7f8",
+  textSecondary: "#c3cdd2",
+  textMuted: "#aab6bc",
+  textOnAccent: "#12191c",
 
-  // Brand / semantic (text-safe on white)
-  primary: "#047857",
-  primaryFill: "#10b981",
-  primarySoft: "rgba(16, 185, 129, 0.12)",
-  indigo: "#4f46e5",
-  indigoSoft: "rgba(79, 70, 229, 0.10)",
-  violet: "#6d28d9",
-  violetFill: "#7c3aed",
-  violetSoft: "rgba(124, 58, 237, 0.10)",
-  warning: "#b45309",
-  warningFill: "#f59e0b",
-  warningSoft: "rgba(245, 158, 11, 0.14)",
-  danger: "#be123c",
-  dangerFill: "#e11d48",
-  dangerSoft: "rgba(225, 29, 72, 0.10)",
-  info: "#0369a1",
-  infoFill: "#0ea5e9",
-  infoSoft: "rgba(14, 165, 233, 0.12)",
-  pink: "#be185d",
-  pinkFill: "#ec4899",
-  pinkSoft: "rgba(236, 72, 153, 0.12)",
+  // Brand / semantic (readable as text on every surface above)
+  primary: "#dcebf0",
+  primaryFill: "#a9d3c6",
+  primarySoft: "rgba(220, 235, 240, 0.13)",
+  indigo: "#bccbe6",
+  indigoSoft: "rgba(188, 203, 230, 0.14)",
+  violet: "#cdc3e4",
+  violetFill: "#cdc3e4",
+  violetSoft: "rgba(205, 195, 228, 0.14)",
+  warning: "#e8cc9a",
+  warningFill: "#dfbd82",
+  warningSoft: "rgba(232, 204, 154, 0.15)",
+  danger: "#f4a9ad",
+  dangerFill: "#ee8f95",
+  dangerSoft: "rgba(238, 143, 149, 0.15)",
+  info: "#a9d0e2",
+  infoFill: "#8fc0d6",
+  infoSoft: "rgba(143, 192, 214, 0.15)",
+  pink: "#e4bccd",
+  pinkFill: "#d9a9be",
+  pinkSoft: "rgba(217, 169, 190, 0.15)",
 
-  // Dark hero card
-  heroGradient: ["#0b1020", "#121a2f", "#172440"] as const,
+  // Hero panels
+  heroGradient: ["#3a474d", "#283237", "#1c2428"] as const,
   heroText: "#ffffff",
-  heroTextSecondary: "rgba(255, 255, 255, 0.72)",
-  heroTextMuted: "rgba(255, 255, 255, 0.56)",
-  heroDivider: "rgba(255, 255, 255, 0.10)",
-  heroChip: "rgba(255, 255, 255, 0.08)",
-  heroChipBorder: "rgba(255, 255, 255, 0.12)",
-  heroAccent: "#34d399",
-  heroTrack: "rgba(255, 255, 255, 0.10)",
-  heroWarning: "#fbbf24",
+  heroTextSecondary: "rgba(255, 255, 255, 0.78)",
+  heroTextMuted: "rgba(255, 255, 255, 0.66)",
+  heroDivider: "rgba(255, 255, 255, 0.12)",
+  heroChip: "rgba(255, 255, 255, 0.09)",
+  heroChipBorder: "rgba(255, 255, 255, 0.15)",
+  heroAccent: "#dcebf0",
+  heroTrack: "rgba(255, 255, 255, 0.13)",
+  heroWarning: "#e8cc9a",
+
+  // Payoff curve
+  curve: "#e3f0f4",
+  curveFill: "#cfe3ea",
 } as const;
 
 /** Per-item kind accents used for icons, chips and bars. */
@@ -83,11 +93,11 @@ export const radius = {
 const tabular = { fontVariant: ["tabular-nums"] as ("tabular-nums")[] };
 
 export const type = {
-  display: { fontSize: 34, lineHeight: 40, fontWeight: "800", letterSpacing: -1, ...tabular },
-  title: { fontSize: 22, lineHeight: 28, fontWeight: "800", letterSpacing: -0.4 },
-  headline: { fontSize: 17, lineHeight: 22, fontWeight: "700", letterSpacing: -0.2 },
-  amount: { fontSize: 17, lineHeight: 22, fontWeight: "800", letterSpacing: -0.3, ...tabular },
-  amountSmall: { fontSize: 15, lineHeight: 20, fontWeight: "700", ...tabular },
+  display: { fontSize: 38, lineHeight: 46, fontWeight: "300", letterSpacing: -1.4, ...tabular },
+  title: { fontSize: 22, lineHeight: 28, fontWeight: "600", letterSpacing: -0.4 },
+  headline: { fontSize: 17, lineHeight: 22, fontWeight: "600", letterSpacing: -0.2 },
+  amount: { fontSize: 17, lineHeight: 22, fontWeight: "600", letterSpacing: -0.3, ...tabular },
+  amountSmall: { fontSize: 15, lineHeight: 20, fontWeight: "600", ...tabular },
   body: { fontSize: 15, lineHeight: 20, fontWeight: "500" },
   label: { fontSize: 13, lineHeight: 18, fontWeight: "600" },
   caption: { fontSize: 12, lineHeight: 16, fontWeight: "600" },
@@ -95,10 +105,10 @@ export const type = {
 } as const;
 
 export const shadow = {
-  card: { boxShadow: "0px 4px 14px rgba(15, 23, 42, 0.06)" },
-  raised: { boxShadow: "0px 10px 28px rgba(15, 23, 42, 0.12)" },
-  hero: { boxShadow: "0px 16px 36px rgba(11, 16, 32, 0.32)" },
-  fab: { boxShadow: "0px 8px 20px rgba(16, 185, 129, 0.35)" },
+  card: { boxShadow: "inset 0px 1px 0px rgba(255, 255, 255, 0.08)" },
+  raised: { boxShadow: "0px 12px 32px rgba(0, 0, 0, 0.45)" },
+  hero: { boxShadow: "inset 0px 1px 0px rgba(255, 255, 255, 0.12), 0px 16px 36px rgba(0, 0, 0, 0.28)" },
+  fab: { boxShadow: "0px 6px 16px rgba(0, 0, 0, 0.30)" },
 } as const;
 
 export const motion = {

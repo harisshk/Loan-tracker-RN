@@ -27,7 +27,6 @@ export default function AttentionBanner({ maturedLoans, onResolve }: AttentionBa
 
   return (
     <View style={styles.card} accessibilityLiveRegion="polite" accessibilityRole="alert">
-      <View style={styles.rule} />
       <Ionicons name="alert-circle" size={22} color={colors.dangerFill} style={{ marginTop: 1 }} />
       <View style={{ flex: 1 }}>
         <Text style={styles.title}>{title}</Text>
@@ -50,31 +49,22 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     gap: space.md,
     padding: space.md + 2,
-    paddingLeft: space.lg + 2,
-    borderRadius: radius.lg,
-    backgroundColor: "#fff1f2",
+        borderRadius: radius.lg,
+    backgroundColor: colors.dangerSoft,
     borderWidth: 1,
-    borderColor: "#fecdd3",
+    borderColor: "rgba(238, 143, 149, 0.35)",
     overflow: "hidden",
     marginBottom: space.lg,
-  },
-  rule: {
-    position: "absolute",
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: 4,
-    backgroundColor: colors.dangerFill,
   },
   title: {
     ...type.body,
     fontWeight: "700",
-    color: "#9f1239",
+    color: colors.danger,
   },
   body: {
     ...type.label,
     fontWeight: "500",
-    color: "#9f1239",
+    color: colors.danger,
     marginTop: 2,
   },
   cta: {

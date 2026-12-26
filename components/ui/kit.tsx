@@ -18,6 +18,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, HIT, radius, shadow, space, type } from "../../constants/dashboardTheme";
 import { hapticTap, PressableScale } from "../dashboard/primitives";
+import Backdrop from "./Backdrop";
 
 export {
   AnimatedAmount,
@@ -64,6 +65,7 @@ export function Screen({ children, onRefresh, refreshing = false, footer, scroll
   ];
   return (
     <View style={styles.screen}>
+      <Backdrop />
       {scroll ? (
         <ScrollView
           contentContainerStyle={content}
@@ -400,7 +402,7 @@ export function Button({ label, onPress, variant = "primary", icon, loading, dis
   const palette = {
     primary: { bg: colors.primary, fg: colors.textOnAccent, border: colors.primary },
     secondary: { bg: colors.surface, fg: colors.text, border: colors.borderStrong },
-    danger: { bg: colors.surface, fg: colors.danger, border: "#fecdd3" },
+    danger: { bg: colors.surface, fg: colors.danger, border: colors.dangerSoft },
     ghost: { bg: "transparent", fg: colors.indigo, border: "transparent" },
   }[variant];
   return (
@@ -495,15 +497,15 @@ const styles = StyleSheet.create({
     width: HIT,
     height: HIT,
     borderRadius: HIT / 2,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.glass,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.borderStrong,
     alignItems: "center",
     justifyContent: "center",
   },
   headerBtnPrimary: {
-    backgroundColor: "#059669",
-    borderColor: "#059669",
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
     ...shadow.fab,
   },
   title: {
@@ -604,7 +606,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.sm,
   },
   segmentActive: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceRaised,
     ...shadow.card,
   },
   segmentText: {

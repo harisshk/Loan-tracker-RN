@@ -226,10 +226,10 @@ const styles = StyleSheet.create({
   drawer: {
     height: '100%',
     paddingHorizontal: space.md,
-    backgroundColor: colors.heroGradient[0],
+    backgroundColor: colors.surface,
     borderTopRightRadius: radius.lg,
     borderBottomRightRadius: radius.lg,
-    boxShadow: '4px 0px 24px rgba(2, 6, 23, 0.4)',
+    boxShadow: '4px 0px 24px rgba(0, 0, 0, 0.5)',
   },
   header: {
     flexDirection: 'row',
@@ -307,7 +307,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   rowIconActive: {
-    backgroundColor: 'rgba(52, 211, 153, 0.16)',
+    backgroundColor: 'rgba(220, 235, 240, 0.16)',
   },
   rowLabel: {
     ...type.body,

@@ -199,6 +199,8 @@ export interface DashboardData {
   status: StatusLine;
   insights: Insight[];
   totals: PortfolioTotals;
+  /** Projected principal after each monthly payment, today first, ending at zero. */
+  payoffCurve: number[];
   month: MonthSummary;
   hasLoans: boolean;
   isNewUser: boolean;
@@ -280,6 +282,31 @@ const interestSavedByPrepaying = (balance: number, ratePct: number, emi: number,
   const before = interestUntilClosed(balance);
   const after = interestUntilClosed(Math.max(0, balance - extra));
   return Number.isFinite(before) && Number.isFinite(after) ? Math.max(0, before - after) : 0;
+};
+
+/**
+ * Total principal left after each future month if every EMI is paid on schedule.
+ * Bullet loans stay flat until maturity; ones already matured drop off first.
+ */
+export const projectPayoff = (loans: LoanSummary[]): number[] => {
+  const open = loans
+    .filter((l) => l.remainingPrincipal > 0)
+    .map((l) => ({ ...l, balance: l.remainingPrincipal, months: Math.max(1, l.monthsLeft) }));
+  if (open.length === 0) return [];
+  const total = () => open.reduce((s, l) => s + l.balance, 0);
+  const curve = [total()];
+  const lastMonth = Math.max(...open.map((l) => l.months));
+  for (let m = 1; m <= lastMonth; m++) {
+    open.forEach((l) => {
+      if (m >= l.months) l.balance = 0;
+      else if (l.kind === "emi") {
+        const principalPart = l.emi - (l.balance * l.rate) / 1200;
+        l.balance = Math.max(0, l.balance - Math.max(0, principalPart));
+      }
+    });
+    curve.push(total());
+  }
+  return curve;
 };
 
 const dueTone = (kind: DueKind, daysLeft: number): Tone => {
@@ -757,6 +784,7 @@ export function deriveDashboard(raw: RawData, firstName = "", hasData = true) {
     status,
     insights: insights.slice(0, 2),
     totals,
+    payoffCurve: projectPayoff(summaries),
     month,
     hasLoans,
     isNewUser,

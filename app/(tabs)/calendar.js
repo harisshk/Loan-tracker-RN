@@ -394,13 +394,13 @@ export default function CalendarScreen() {
           enableSwipeMonths
           style={styles.calendar}
           theme={{
-            calendarBackground: colors.surface,
+            calendarBackground: "transparent",
             textSectionTitleColor: colors.textMuted,
             selectedDayBackgroundColor: colors.text,
             selectedDayTextColor: colors.textOnAccent,
             todayTextColor: colors.indigo,
             dayTextColor: colors.text,
-            textDisabledColor: "rgba(15, 23, 42, 0.25)",
+            textDisabledColor: "rgba(255, 255, 255, 0.30)",
             arrowColor: colors.text,
             monthTextColor: colors.text,
             textDayFontSize: 15,

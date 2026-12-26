@@ -34,8 +34,8 @@ export default function DebtCard({ totals, hasLoans, closedLoanCount, onOpenRoad
     return (
       <View>
         <SectionHeader title="Debt progress" />
-        <LinearGradient colors={["#047857", "#065f46"]} style={styles.freeCard}>
-          <Ionicons name="checkmark-circle" size={32} color="#ffffff" />
+        <LinearGradient colors={colors.heroGradient} style={styles.freeCard}>
+          <Ionicons name="checkmark-circle" size={32} color={colors.heroText} />
           <View style={{ flex: 1 }}>
             <Text style={styles.freeTitle}>You&apos;re debt-free</Text>
             <Text style={styles.freeSub}>
@@ -65,7 +65,7 @@ export default function DebtCard({ totals, hasLoans, closedLoanCount, onOpenRoad
             size={76}
             stroke={8}
             trackColor={colors.surfaceSunken}
-            colors={["#34d399", "#0ea5e9"]}
+            colors={[colors.primaryFill, colors.primary]}
             label={formatPercent(totals.repaidPct, 0)}
             labelColor={colors.text}
             caption="repaid"
@@ -260,12 +260,12 @@ const styles = StyleSheet.create({
   },
   freeTitle: {
     ...type.title,
-    color: "#ffffff",
+    color: colors.heroText,
   },
   freeSub: {
     ...type.label,
     fontWeight: "500",
-    color: "#ffffff",
+    color: colors.heroText,
     marginTop: 2,
   },
   insightsHeader: {

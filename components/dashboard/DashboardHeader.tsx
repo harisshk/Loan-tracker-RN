@@ -43,6 +43,9 @@ export default function DashboardHeader({
 }: DashboardHeaderProps) {
   const money = useMoney();
   const tone = toneColors[status.tone];
+  // The dues panel covers routine updates and AttentionBanner covers critical ones
+  // (matured loans), so the pill only appears for payments due today or tomorrow.
+  const urgent = status.tone === "warning";
 
   return (
     <View style={styles.header}>
@@ -50,7 +53,14 @@ export default function DashboardHeader({
         <PressableScale onPress={onMenu} style={styles.iconBtn} accessibilityLabel="Open menu">
           <Ionicons name="menu-outline" size={22} color={colors.text} />
         </PressableScale>
-        <View style={{ flex: 1 }} />
+        <View style={styles.greetingWrap}>
+          <Text style={styles.greeting} numberOfLines={1} accessibilityRole="header">
+            {greeting}
+          </Text>
+          <Text style={styles.date} numberOfLines={1}>
+            {todayLabel}
+          </Text>
+        </View>
         <PressableScale
           onPress={() => {
             hapticTap();
@@ -77,29 +87,23 @@ export default function DashboardHeader({
         </PressableScale>
       </View>
 
-      <Text style={styles.greeting} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} accessibilityRole="header">
-        {greeting}
-      </Text>
-      <PressableScale
-        onPress={onStatusPress}
-        disabled={!onStatusPress}
-        haptic={false}
-        style={styles.statusRow}
-        accessibilityRole="button"
-        accessibilityLabel={`${todayLabel}. ${money.spokenText(status.text)}`}
-        accessibilityHint={onStatusPress ? "Shows upcoming payments" : undefined}
-      >
-        <Text style={styles.date} numberOfLines={1}>
-          {todayLabel}
-        </Text>
-        <View style={[styles.statusPill, { backgroundColor: tone.soft }]}>
+      {urgent ? (
+        <PressableScale
+          onPress={onStatusPress}
+          disabled={!onStatusPress}
+          haptic={false}
+          style={[styles.statusPill, { backgroundColor: tone.soft }]}
+          accessibilityRole="button"
+          accessibilityLabel={money.spokenText(status.text)}
+          accessibilityHint={onStatusPress ? "Shows upcoming payments" : undefined}
+        >
           <View style={[styles.dot, { backgroundColor: tone.dot }]} />
           <Text style={[styles.status, { color: tone.text }]} numberOfLines={1}>
             {money.text(status.text)}
           </Text>
           {onStatusPress ? <Ionicons name="chevron-down" size={12} color={tone.text} /> : null}
-        </View>
-      </PressableScale>
+        </PressableScale>
+      ) : null}
     </View>
   );
 }
@@ -186,35 +190,32 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: space.sm,
-    marginBottom: space.md,
   },
   iconBtn: {
     width: HIT,
     height: HIT,
     borderRadius: HIT / 2,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.glass,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.borderStrong,
     alignItems: "center",
     justifyContent: "center",
   },
   greeting: {
-    ...type.title,
-    fontSize: 26,
-    lineHeight: 32,
+    ...type.headline,
+    fontSize: 18,
+    lineHeight: 23,
+    fontWeight: "500",
     color: colors.text,
   },
-  statusRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    flexWrap: "wrap",
-    gap: space.sm,
-    marginTop: space.xs + 2,
-    minHeight: 28,
+  greetingWrap: {
+    flex: 1,
+    minWidth: 0,
+    paddingLeft: space.xs,
   },
   date: {
     ...type.label,
-    fontWeight: "600",
+    fontWeight: "400",
     color: colors.textSecondary,
   },
   statusPill: {
@@ -222,9 +223,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 6,
     paddingHorizontal: space.sm + 2,
-    paddingVertical: 4,
+    minHeight: 34,
+    marginTop: space.md,
+    alignSelf: "flex-start",
+    maxWidth: "100%",
     borderRadius: radius.pill,
-    flexShrink: 1,
   },
   dot: {
     width: 6,
@@ -239,7 +242,7 @@ const styles = StyleSheet.create({
     width: HIT,
     height: HIT,
     borderRadius: HIT / 2,
-    backgroundColor: "#059669",
+    backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
     ...shadow.fab,

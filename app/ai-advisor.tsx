@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useFocusEffect, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import Backdrop from '../components/ui/Backdrop';
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -31,9 +32,9 @@ import {
   shadow,
   space,
   type,
-} from "../../components/ui/kit";
-import { getLoans } from "../../utils/storage";
-import { getTransactions } from "../../utils/transactions";
+} from "../components/ui/kit";
+import { getLoans } from "../utils/storage";
+import { getTransactions } from "../utils/transactions";
 
 const USAGE_KEY = "@ai_usage_limit";
 
@@ -729,7 +730,8 @@ export default function AIAdvisor() {
 
   return (
     <View style={styles.container}>
-      <StatusBar style="dark" />
+      <Backdrop />
+      <StatusBar style="light" />
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={styles.flex}
@@ -948,12 +950,7 @@ export default function AIAdvisor() {
           style={[
             styles.composer,
             {
-              paddingBottom:
-                Platform.OS === "ios"
-                  ? keyboardVisible
-                    ? space.md
-                    : insets.bottom + 65
-                  : space.md,
+              paddingBottom: keyboardVisible ? space.md : insets.bottom + space.md,
             },
           ]}
         >
@@ -1022,7 +1019,7 @@ const markdownStyles: any = {
   strong: { fontWeight: "700", color: colors.text },
   em: { fontStyle: "italic" },
   link: { color: colors.indigo },
-  bullet_list_icon: { color: colors.primary, fontWeight: "800" },
+  bullet_list_icon: { color: colors.primary, fontWeight: "600" },
   ordered_list_icon: { color: colors.primary, fontWeight: "700" },
   list_item: { marginBottom: space.xs },
   code_inline: {

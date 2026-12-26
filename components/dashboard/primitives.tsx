@@ -318,10 +318,10 @@ export function IconBadge({ name, color, backgroundColor, size = 40, iconSize = 
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.glass,
     borderRadius: radius.xl,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderColor: colors.glassBorder,
     ...shadow.card,
   },
   cardPadded: {

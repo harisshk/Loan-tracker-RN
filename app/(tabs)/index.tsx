@@ -10,6 +10,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import SidePanelDrawer from "../../components/SidePanelDrawer";
+import Backdrop from "../../components/ui/Backdrop";
 import EdgeSwipeOpener from "../../components/ui/EdgeSwipe";
 import AttentionBanner from "../../components/dashboard/AttentionBanner";
 import DashboardHeader, { StickyHeader } from "../../components/dashboard/DashboardHeader";
@@ -20,6 +21,8 @@ import LoansSection from "../../components/dashboard/LoansSection";
 import MonthCard from "../../components/dashboard/MonthCard";
 import { PressableScale } from "../../components/dashboard/primitives";
 import { PrivacyProvider, useMoney, usePrivacy } from "../../components/dashboard/privacy";
+import GlanceTiles from "../../components/dashboard/GlanceTiles";
+import PayoffHero from "../../components/dashboard/PayoffHero";
 import QuickAddSheet from "../../components/dashboard/QuickAddSheet";
 import QuoteCard from "../../components/dashboard/QuoteCard";
 import ToolsRow from "../../components/dashboard/ToolsRow";
@@ -64,6 +67,7 @@ function Dashboard() {
 
   return (
     <View style={styles.screen}>
+      <Backdrop />
       <SidePanelDrawer isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} />
       <EdgeSwipeOpener onOpen={() => setDrawerOpen(true)} />
       <QuickAddSheet visible={quickAddOpen} onClose={() => setQuickAddOpen(false)} />
@@ -151,6 +155,10 @@ function Dashboard() {
               }
             />
 
+            {data.hasLoans ? (
+              <PayoffHero totals={data.totals} curve={data.payoffCurve} onPress={() => go("/debt-free")} />
+            ) : null}
+
             <Animated.View entering={enter(0)} onLayout={(e) => setUpNextY(e.nativeEvent.layout.y)}>
               {!data.hasData ? (
                 <View style={styles.errorCard}>
@@ -175,12 +183,20 @@ function Dashboard() {
                   duesTotal={data.duesTotal}
                   overdueTotal={data.overdueTotal}
                   nextBeyondWindow={data.nextBeyondWindow}
-                  windowEnd={data.windowEnd}
                   onOpenCalendar={() => go("/calendar")}
                   onOpenItem={openDue}
                 />
               )}
             </Animated.View>
+
+            {data.hasData && !data.isNewUser ? (
+              <GlanceTiles
+                budgetLeft={data.month.budgetLeft}
+                emisPerMonth={data.totals.emisPerMonth}
+                onOpenSpends={() => go("/spend-tracker")}
+                onOpenEmis={() => go("/analytics")}
+              />
+            ) : null}
 
             {data.hasData && !data.isNewUser ? (
               <Animated.View entering={enter(1)} style={styles.section}>
@@ -303,14 +319,14 @@ const styles = StyleSheet.create({
     gap: space.sm,
     padding: space.md,
     borderRadius: 12,
-    backgroundColor: "#fffbeb",
+    backgroundColor: colors.warningSoft,
     borderWidth: 1,
-    borderColor: "#fde68a",
+    borderColor: "rgba(232, 204, 154, 0.35)",
     marginBottom: space.lg,
   },
   noticeError: {
-    backgroundColor: "#fff1f2",
-    borderColor: "#fecdd3",
+    backgroundColor: colors.dangerSoft,
+    borderColor: "rgba(238, 143, 149, 0.35)",
   },
   noticeAction: {
     minHeight: 44,

@@ -873,7 +873,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   guideBold: {
-    fontWeight: '800',
+    fontWeight: '600',
     color: colors.text,
   },
   code: {
